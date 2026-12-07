@@ -1,0 +1,635 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{color-scheme:light}body{margin:0}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>Quantum Drive Atlas</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: nav-computer readout. Control rail on top, one dominant time-vs-distance plot, supporting panels in a 2-col grid, full data table last. */
+:root{
+  --bg:#f6f7f9; --panel:#ffffff; --ink:#0f141a; --ink-2:#4a5260; --ink-3:#7c8492; --rule:#dfe3e9; --grid:#eceff3;
+  --accent:#2d55c8; --accent-ink:#ffffff; --accent-soft:#e6ecfb;
+  --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#6250d6;
+  --f-display:"Saira Semi Condensed","IBM Plex Sans Thai","Arial Narrow",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans","IBM Plex Sans Thai",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono","IBM Plex Sans Thai",ui-monospace,"Cascadia Mono",Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1217; --panel:#171b22; --ink:#eef1f5; --ink-2:#b4bbc7; --ink-3:#848c99; --rule:#2a303a; --grid:#222831;
+  --accent:#7e9dff; --accent-ink:#0b1020; --accent-soft:#1f2a46;
+  --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#9085e9; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1217; --panel:#171b22; --ink:#eef1f5; --ink-2:#b4bbc7; --ink-3:#848c99; --rule:#2a303a; --grid:#222831;
+  --accent:#7e9dff; --accent-ink:#0b1020; --accent-soft:#1f2a46;
+  --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#9085e9; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 32px}
+h1{font-family:var(--f-display);font-weight:700;font-size:clamp(28px,4vw,40px);letter-spacing:.01em;margin:0;line-height:1.05;text-wrap:balance}
+.lede{margin:6px 0 0;color:var(--ink-2);max-width:68ch}
+.meta{font-family:var(--f-mono);font-size:12px;color:var(--ink-3);text-align:right;line-height:1.6}
+.meta a{color:var(--ink-2)}
+h2{font-family:var(--f-display);font-weight:600;font-size:19px;margin:0;letter-spacing:.02em}
+.sub{color:var(--ink-3);font-size:13px;margin:2px 0 0}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:16px 18px;min-width:0}
+.panel-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:8px 16px;margin-bottom:8px}
+/* controls */
+.controls{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.ctl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ctl>.lbl{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--ink-3);font-weight:600}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:7px;overflow:hidden}
+.seg button{all:unset;cursor:pointer;padding:5px 10px;font-size:13px;color:var(--ink-2);font-family:var(--f-body)}
+.seg button+button{border-left:1px solid var(--rule)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.seg button:focus-visible,.chip:focus-visible,th button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.chip{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--rule);border-radius:999px;font-size:13px;font-family:var(--f-mono);color:var(--ink-3)}
+.chip .sw{width:10px;height:10px;border-radius:3px;background:var(--c);opacity:.35}
+.chip[aria-pressed="true"]{color:var(--ink);border-color:var(--ink-3)}
+.chip[aria-pressed="true"] .sw{opacity:1}
+select,input[type=number],input[type=search]{font:inherit;font-size:13px;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:4px 8px}
+input[type=number]{width:84px;font-family:var(--f-mono)}
+label.tog{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--ink-2);cursor:pointer}
+/* drive search */
+.find{position:relative;flex:1 1 220px;max-width:340px}
+.find input{width:100%}
+.sugg{position:absolute;left:0;right:0;top:calc(100% + 4px);max-height:320px;overflow-y:auto;margin:0;padding:4px;list-style:none;background:var(--panel);border:1px solid var(--rule);border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.22);z-index:8;min-width:260px}
+.sugg li{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;cursor:pointer;font-size:13px}
+.sugg li .dot{margin:0}
+.sugg li small{color:var(--ink-3);font-family:var(--f-mono);font-size:11px}
+.sugg li em{margin-left:auto;font-style:normal;font-size:11px;color:var(--ink-3)}
+.sugg li[aria-selected="true"]{background:var(--accent-soft)}
+.sugg li.empty{cursor:default;color:var(--ink-3)}
+#routes tr{cursor:default}
+#routes th,#routes td{text-align:right}
+#routes th:first-child,#routes td:first-child{text-align:left}
+#routes th{text-transform:none;letter-spacing:0;font-size:12px;vertical-align:bottom}
+#routes th small{display:block;font-family:var(--f-mono);font-weight:400}
+#routes td{font-size:14px}
+/* charts */
+.chart{position:relative;width:100%}
+.chart svg{display:block;width:100%;overflow:visible}
+.axis text{fill:var(--ink-3);font-family:var(--f-mono);font-size:11px}
+.axis path,.axis line{stroke:var(--rule)}
+.gridline line{stroke:var(--grid)}
+.gridline path{display:none}
+.axis-title{fill:var(--ink-3);font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-family:var(--f-body)}
+.dlabel{font-family:var(--f-mono);font-size:11px;fill:var(--ink)}
+.tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:8px 10px;font-size:12px;box-shadow:0 6px 24px rgba(0,0,0,.14);min-width:180px;z-index:3;font-variant-numeric:tabular-nums}
+.tip h4{margin:0 0 4px;font-family:var(--f-display);font-size:14px;font-weight:600}
+.tip .row{display:flex;justify-content:space-between;gap:14px;color:var(--ink-2)}
+.tip .row b{color:var(--ink);font-family:var(--f-mono);font-weight:500}
+.tip .k{color:var(--ink-3);font-size:11px;text-transform:uppercase;letter-spacing:.08em;margin-top:6px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;vertical-align:baseline}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--ink-2);font-family:var(--f-mono)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.pins{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pin{display:inline-flex;align-items:center;gap:6px;font-family:var(--f-mono);font-size:12px;border:1px solid var(--rule);border-radius:6px;padding:2px 4px 2px 8px;background:var(--bg)}
+.pin button{all:unset;cursor:pointer;color:var(--ink-3);padding:0 4px;font-size:14px;line-height:1}
+.pin button:hover{color:var(--ink)}
+.hint{font-size:12px;color:var(--ink-3)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+@media (max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}.meta{text-align:left}}
+/* table */
+.tablewrap{overflow-x:auto;max-width:100%}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--grid)}
+th:nth-child(-n+3),td:nth-child(-n+3){text-align:left}
+th{position:sticky;top:0;background:var(--panel);font-weight:600;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+th button{all:unset;cursor:pointer}
+th[aria-sort] button{color:var(--ink)}
+td{font-family:var(--f-mono);color:var(--ink-2)}
+td.name{font-family:var(--f-body);color:var(--ink);font-weight:500}
+tr{cursor:pointer}
+tbody tr:hover td{background:var(--accent-soft)}
+tr.pinned td{background:color-mix(in srgb,var(--accent-soft) 70%,transparent)}
+td.best{color:var(--ink);font-weight:600}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px}
+.notes p,.notes li{color:var(--ink-2);font-size:14px;max-width:68ch}
+.notes code,.formula{font-family:var(--f-mono);font-size:12.5px;color:var(--ink)}
+.formula{display:block;background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:8px 10px;margin:6px 0;overflow-x:auto;white-space:pre}
+.notes h3{font-family:var(--f-display);font-size:16px;margin:0 0 4px;font-weight:600}
+:lang(th) body{line-height:1.65}
+.hdr-r{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+@media (max-width:860px){.hdr-r{align-items:flex-start}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1 data-i18n="h1">Quantum Drive Atlas</h1>
+      <p class="lede" data-i18n="lede">Travel time, speed profiles and the short-hop versus long-haul trade-off for every quantum drive in the current Star Citizen build.</p>
+    </div>
+    <div class="hdr-r"><span class="seg" id="lang" role="group" aria-label="Language / ภาษา"><button data-v="th" aria-pressed="true" lang="th">ไทย</button><button data-v="en" aria-pressed="false" lang="en">EN</button></span><div class="meta" id="meta"></div></div>
+  </header>
+
+  <div class="controls" role="toolbar" aria-label="Chart controls">
+    <div class="find"><input type="search" id="find" role="combobox" aria-expanded="false" aria-controls="sugg" aria-autocomplete="list" autocomplete="off" placeholder="Search a drive to pin" data-i18n-ph="find" aria-label="Search a drive to pin"><ul class="sugg" id="sugg" role="listbox" hidden></ul></div>
+    <div class="ctl"><span class="lbl" data-i18n="size">Size</span><span id="sizeChips" class="ctl"></span></div>
+    <div class="ctl"><span class="lbl" data-i18n="range">Range</span>
+      <select id="maxDist" aria-label="Maximum distance">
+        <option value="5">0–5 Gm</option><option value="20">0–20 Gm</option><option value="50">0–50 Gm</option>
+        <option value="100" selected>0–100 Gm</option><option value="250">0–250 Gm</option><option value="600">0–600 Gm</option>
+      </select>
+    </div>
+    <div class="ctl"><span class="lbl" data-i18n="trip">Trip</span><input id="selDist" type="number" min="0.1" max="600" step="0.5" value="30" aria-label="Selected trip distance in Gm"><span class="hint">Gm</span></div>
+    <div class="ctl"><span class="lbl" data-i18n="model">Model</span>
+      <span class="seg" id="model"><button data-v="wiki" aria-pressed="true" title="Two-stage acceleration with engage speed (SC Wiki)" data-i18n-title="mWikiT" data-i18n="mWiki">Wiki · two-stage</button><button data-v="erkul" aria-pressed="false" title="Linear ramp a1→a2, ignores engage speed (erkul calculator)" data-i18n-title="mErkulT">erkul</button></span>
+    </div>
+    <label class="tog"><input type="checkbox" id="spool"> <span data-i18n="spool">Add spool time</span></label>
+  </div>
+
+  <section class="panel" aria-labelledby="h-main">
+    <div class="panel-head">
+      <div>
+        <h2 id="h-main" data-i18n="hMain">Travel time vs distance</h2>
+        <p class="sub" data-i18n="subMain">Each line is one drive. Hover to read times at any distance; click a line to pin it and set the trip distance.</p>
+      </div>
+      <div class="ctl"><label class="tog"><input type="checkbox" id="only"> <span data-i18n="only">Show pinned only</span></label><div class="legend" id="sizeLegend"></div></div>
+    </div>
+    <div class="pins" id="pins"></div>
+    <div class="chart" id="mainChart"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="h-route">
+    <div class="panel-head"><div><h2 id="h-route" data-i18n="hRoute">Warp time for pinned drives</h2><p class="sub" id="routeSub"></p></div></div>
+    <div class="tablewrap"><table id="routes"></table></div>
+  </section>
+
+  <div class="grid2">
+    <section class="panel" aria-labelledby="h-vel">
+      <div class="panel-head"><div><h2 id="h-vel" data-i18n="hVel">Speed profile</h2><p class="sub" id="velSub"></p></div></div>
+      <div class="chart" id="velChart"></div>
+    </section>
+    <section class="panel" aria-labelledby="h-win">
+      <div class="panel-head"><div><h2 id="h-win" data-i18n="hWin">Fastest drive by distance</h2><p class="sub" data-i18n="subWin">Which drive in each size class arrives first, across the selected range. Short hops reward acceleration; long hauls reward top speed.</p></div></div>
+      <div class="chart" id="winChart"></div>
+    </section>
+  </div>
+
+    <section class="panel" aria-labelledby="h-gap">
+      <div class="panel-head"><div><h2 id="h-gap" data-i18n="hGap">Time lost vs best in class</h2><p class="sub" id="gapSub"></p></div></div>
+      <div class="chart" id="gapChart"></div>
+    </section>
+
+  <section class="panel" aria-labelledby="h-tab">
+    <div class="panel-head">
+      <div><h2 id="h-tab" data-i18n="hTab">All drives</h2><p class="sub" data-i18n="subTab">Click a header to sort, a row to pin. Bold time = fastest in its size at the selected trip distance.</p></div>
+      <input type="search" id="q" placeholder="Filter by name or maker" data-i18n-ph="q" aria-label="Filter table">
+    </div>
+    <div class="tablewrap"><table id="tbl"><thead></thead><tbody></tbody></table></div>
+  </section>
+
+  <section class="panel notes" aria-labelledby="h-notes">
+    <div data-i18n-html="notes1">
+      <h3 id="h-notes">How travel time is computed</h3>
+      <p>The trip has up to three phases: accelerate, cruise at top speed <code>Vmax</code>, then decelerate along a mirror of the acceleration curve. Acceleration has two stages. Stage 1 holds a constant <code>a1</code> until the ship reaches the engage speed <code>Ve</code>. Stage 2 then ramps acceleration linearly from <code>a1</code> to <code>a2</code> until <code>Vmax</code>.</p>
+      <span class="formula">T1 = Ve / a1
+T2 = 2(Vmax − Ve) / (a1 + a2)
+D  = ½·a1·(T1² + T2²) + ⅙·(a2 − a1)·T2² + Ve·T2</span>
+      <p>If the trip is at least <code>2D</code>, time = <code>2(T1+T2) + (dist − 2D)/Vmax</code>. Shorter trips never reach <code>Vmax</code>: the page solves for the time at which half the distance is covered and doubles it.</p>
+    </div>
+    <div data-i18n-html="notes2">
+      <h3>Where the numbers come from</h3>
+      <ul>
+        <li>Drive stats come from erkul.games' catalogue (<code>quantumdrives</code> family): <code>driveSpeed</code>, <code>stageOneAccelRate</code>, <code>stageTwoAccelRate</code> and <code>engageSpeed</code>, in m/s and m/s². They're shown here in km/s.</li>
+        <li><code>engageSpeed</code> is the wiki's <code>Ve</code>. With it, the model reproduced the wiki's measured stage times when checked on game version 4.10. Huracan: T1 10.6 s, T2 23.2 s, 4.80 Gm to reach top speed.</li>
+        <li>The <b>erkul</b> model setting matches erkul's in-app calculator. It skips stage 1 and ramps a1→a2 from zero. S1 drives come out the same either way (their engage speed is 1.5 km/s). S2–S4 drives come out a few seconds faster than the wiki model.</li>
+        <li>The wiki notes that in-game times vary with server performance. Calibration and alignment time aren't included.</li>
+      </ul>
+    </div>
+  </section>
+  <p class="hint" data-i18n="disclaimer">Unofficial fan project, not affiliated with or endorsed by Cloud Imperium Games. Star Citizen is a trademark of Cloud Imperium.</p>
+</div>
+
+<script id="qd-data" type="application/json">{"version":"4.10.3-LIVE.13220821","generatedAt":"2026-12-05T10:07:52.640Z","drives":[{"name":"Atlas","cls":"qdrv_rsi_s01_atlas_scitem","size":1,"grade":"A","klass":"Civilian","mfr":"Roberts Space Industries","mfrCode":"RSI","v":259054.5,"a1":9990.736,"a2":26053.77,"ve":1.5,"spool":4.2,"cd":7.6,"fuel":0.007546,"fuelRate":0.005,"hp":200,"mass":210,"em":18000},{"name":"Beacon","cls":"qdrv_wetk_s01_beacon_scitem","size":1,"grade":"C","klass":"Military","mfr":"Wei-Tek","mfrCode":"WETK","v":161410.9,"a1":9393.0,"a2":22045.5,"ve":1.5,"spool":4.4,"cd":11.9,"fuel":0.01862,"fuelRate":0.005,"hp":240,"mass":150,"em":18800},{"name":"Burst","cls":"qdrv_arcc_s01_burst_scitem","size":1,"grade":"B","klass":"Civilian","mfr":"ArcCorp","mfrCode":"ARCC","v":230160.0,"a1":9393.0,"a2":23270.25,"ve":1.5,"spool":4.4,"cd":10.3,"fuel":0.011368,"fuelRate":0.005,"hp":170,"mass":210,"em":18000},{"name":"Colossus","cls":"qdrv_just_s01_colossus_scitem","size":1,"grade":"B","klass":"Industrial","mfr":"Juno Starwerk","mfrCode":"JUST","v":241120.0,"a1":11271.6,"a2":26944.5,"ve":1.5,"spool":4.8,"cd":13,"fuel":0.005488,"fuelRate":0.005,"hp":210,"mass":280,"em":24800},{"name":"Drift","cls":"qdrv_raco_s01_drift_scitem","size":1,"grade":"C","klass":"Stealth","mfr":"RAMP Corporation","mfrCode":"RACO","v":167389.1,"a1":7172.836,"a2":17814.55,"ve":1.5,"spool":4.9,"cd":10.6,"fuel":0.01666,"fuelRate":0.004,"hp":130,"mass":89,"em":7500},{"name":"Eos","cls":"qdrv_rsi_s01_eos_scitem","size":1,"grade":"C","klass":"Civilian","mfr":"Roberts Space Industries","mfrCode":"RSI","v":199272.7,"a1":7685.182,"a2":20041.36,"ve":1.5,"spool":5.1,"cd":10.8,"fuel":0.009114,"fuelRate":0.005,"hp":150,"mass":210,"em":18000},{"name":"Expedition","cls":"qdrv_tars_s01_expedition_scitem","size":1,"grade":"C","klass":"Civilian","mfr":"Tarsus","mfrCode":"TARS","v":189309.1,"a1":8112.136,"a2":21154.77,"ve":1.5,"spool":4.6,"cd":11.4,"fuel":0.0098,"fuelRate":0.005,"hp":150,"mass":150,"em":15000},{"name":"Flood","cls":"qdrv_arcc_s01_flood_scitem","size":1,"grade":"D","klass":"Civilian","mfr":"ArcCorp","mfrCode":"ARCC","v":188312.7,"a1":7685.182,"a2":19039.3,"ve":1.5,"spool":5.3,"cd":12.5,"fuel":0.010094,"fuelRate":0.005,"hp":130,"mass":210,"em":18000},{"name":"FoxFire","cls":"qdrv_acas_s01_foxfire_scitem","size":1,"grade":"B","klass":"Competition","mfr":"Ace Astrogation","mfrCode":"ACAS","v":263040.0,"a1":10848.92,"a2":28291.72,"ve":1.5,"spool":4.8,"cd":11.9,"fuel":0.00588,"fuelRate":0.005,"hp":120,"mass":140,"em":21600},{"name":"Goliath","cls":"qdrv_just_s01_goliath_scitem","size":1,"grade":"C","klass":"Industrial","mfr":"Juno Starwerk","mfrCode":"JUST","v":219200.0,"a1":10246.91,"a2":24495.0,"ve":1.5,"spool":5.3,"cd":14.4,"fuel":0.0058,"fuelRate":0.005,"hp":180,"mass":280,"em":24800},{"name":"Hyperion","cls":"qdrv_rsi_s01_hyperion_scitem","size":1,"grade":"B","klass":"Civilian","mfr":"Roberts Space Industries","mfrCode":"RSI","v":219200.0,"a1":8453.7,"a2":22045.5,"ve":1.5,"spool":4.6,"cd":9.7,"fuel":0.008232,"fuelRate":0.005,"hp":170,"mass":210,"em":18000},{"name":"LightFire","cls":"qdrv_acas_s01_lightfire_scitem","size":1,"grade":"C","klass":"Competition","mfr":"Ace Astrogation","mfrCode":"ACAS","v":239127.3,"a1":9862.65,"a2":25719.75,"ve":1.5,"spool":5.3,"cd":13.2,"fuel":0.0049,"fuelRate":0.005,"hp":110,"mass":140,"em":21600},{"name":"Rush","cls":"qdrv_arcc_s01_rush_scitem","size":1,"grade":"C","klass":"Civilian","mfr":"ArcCorp","mfrCode":"ARCC","v":209236.4,"a1":8539.091,"a2":21154.77,"ve":1.5,"spool":4.9,"cd":11.4,"fuel":0.010682,"fuelRate":0.005,"hp":150,"mass":210,"em":18000},{"name":"Siren","cls":"qdrv_wetk_s01_siren_scitem","size":1,"grade":"B","klass":"Military","mfr":"Wei-Tek","mfrCode":"WETK","v":177552.0,"a1":10332.3,"a2":24250.05,"ve":1.5,"spool":4,"cd":10.7,"fuel":0.02058,"fuelRate":0.005,"hp":270,"mass":150,"em":18800},{"name":"Spectre","cls":"qdrv_raco_s01_spectre_scitem","size":1,"grade":"A","klass":"Stealth","mfr":"RAMP Corporation","mfrCode":"RACO","v":217605.8,"a1":9324.687,"a2":23158.91,"ve":1.5,"spool":4,"cd":7.4,"fuel":0.01862,"fuelRate":0.004,"hp":170,"mass":89,"em":7500},{"name":"VK-00","cls":"qdrv_wetk_s01_vk00_scitem","size":1,"grade":"A","klass":"Military","mfr":"Wei-Tek","mfrCode":"WETK","v":209834.2,"a1":12210.9,"a2":28659.15,"ve":1.5,"spool":3.6,"cd":8.3,"fuel":0.02156,"fuelRate":0.005,"hp":300,"mass":150,"em":18800},{"name":"Voyage","cls":"qdrv_tars_s01_voyage_scitem","size":1,"grade":"B","klass":"Civilian","mfr":"Tarsus","mfrCode":"TARS","v":208240.0,"a1":8923.35,"a2":23270.25,"ve":1.5,"spool":4.2,"cd":10.3,"fuel":0.009114,"fuelRate":0.005,"hp":170,"mass":150,"em":15000},{"name":"Vulcan","cls":"qdrv_just_s01_vulcan_scitem","size":1,"grade":"D","klass":"Industrial","mfr":"Juno Starwerk","mfrCode":"JUST","v":197280.0,"a1":9222.218,"a2":22045.5,"ve":1.5,"spool":5.8,"cd":15.8,"fuel":0.006076,"fuelRate":0.005,"hp":160,"mass":280,"em":24800},{"name":"Wayfare","cls":"qdrv_tars_s01_wayfare_scitem","size":1,"grade":"D","klass":"Civilian","mfr":"Tarsus","mfrCode":"TARS","v":170378.2,"a1":7300.923,"a2":19039.3,"ve":1.5,"spool":5,"cd":12.5,"fuel":0.010094,"fuelRate":0.005,"hp":130,"mass":150,"em":15000},{"name":"Zephyr","cls":"qdrv_raco_s01_zephyr_scitem","size":1,"grade":"B","klass":"Stealth","mfr":"RAMP Corporation","mfrCode":"RACO","v":184128.0,"a1":7890.12,"a2":19596.0,"ve":1.5,"spool":4.4,"cd":9.5,"fuel":0.01764,"fuelRate":0.004,"hp":150,"mass":89,"em":7500},{"name":"Aither","cls":"qdrv_rsi_s02_aither_scitem","size":2,"grade":"B","klass":"Civilian","mfr":"Roberts Space Industries","mfrCode":"RSI","v":275942.8,"a1":5945.657,"a2":8994.857,"ve":84000.0,"spool":6.9,"cd":12.2,"fuel":0.009156,"fuelRate":0.022,"hp":470,"mass":630,"em":27000},{"name":"Bolon","cls":"qdrv_just_s02_bolon_scitem","size":2,"grade":"C","klass":"Industrial","mfr":"Juno Starwerk","mfrCode":"JUST","v":275942.8,"a1":7206.857,"a2":9994.285,"ve":84000.0,"spool":8,"cd":18,"fuel":0.00654,"fuelRate":0.02,"hp":500,"mass":840,"em":34700},{"name":"Bolt","cls":"qdrv_raco_s02_bolt_scitem","size":2,"grade":"B","klass":"Stealth","mfr":"RAMP Corporation","mfrCode":"RACO","v":231792.0,"a1":5549.28,"a2":7995.428,"ve":84000.0,"spool":6.6,"cd":11.9,"fuel":0.01962,"fuelRate":0.018,"hp":400,"mass":270,"em":12500},{"name":"Cascade","cls":"qdrv_arcc_s02_cascade_scitem","size":2,"grade":"D","klass":"Civilian","mfr":"ArcCorp","mfrCode":"ARCC","v":237060.0,"a1":5405.143,"a2":7768.285,"ve":84000.0,"spool":7.9,"cd":15.7,"fuel":0.011227,"fuelRate":0.022,"hp":360,"mass":630,"em":27000},{"name":"Crossfield","cls":"qdrv_wetk_s02_crossfield_scitem","size":2,"grade":"C","klass":"Military","mfr":"Wei-Tek","mfrCode":"WETK","v":203194.3,"a1":6606.285,"a2":8994.857,"ve":84000.0,"spool":6.6,"cd":14.9,"fuel":0.02071,"fuelRate":0.021,"hp":660,"mass":440,"em":26300},{"name":"Flash","cls":"qdrv_arcc_s02_flash_scitem","size":2,"grade":"B","klass":"Civilian","mfr":"ArcCorp","mfrCode":"ARCC","v":289740.0,"a1":6606.285,"a2":9494.571,"ve":84000.0,"spool":6.6,"cd":12.8,"fuel":0.012644,"fuelRate":0.022,"hp":470,"mass":630,"em":27000},{"name":"Hemera","cls":"qdrv_rsi_s02_hemera_scitem","size":2,"grade":"A","klass":"Civilian","mfr":"Roberts Space Industries","mfrCode":"RSI","v":326114.3,"a1":7026.685,"a2":10630.28,"ve":84000.0,"spool":6.2,"cd":9.5,"fuel":0.008393,"fuelRate":0.022,"hp":540,"mass":630,"em":27000},{"name":"Huracan","cls":"qdrv_just_s02_huracan_scitem","size":2,"grade":"B","klass":"Industrial","mfr":"Juno Starwerk","mfrCode":"JUST","v":303537.2,"a1":7927.542,"a2":10993.71,"ve":84000.0,"spool":7.2,"cd":16.2,"fuel":0.006104,"fuelRate":0.02,"hp":570,"mass":840,"em":34700},{"name":"Khaos","cls":"qdrv_rsi_s02_khaos_scitem","size":2,"grade":"C","klass":"Civilian","mfr":"Roberts Space Industries","mfrCode":"RSI","v":250857.1,"a1":5405.143,"a2":8177.143,"ve":84000.0,"spool":7.6,"cd":13.5,"fuel":0.010137,"fuelRate":0.022,"hp":410,"mass":630,"em":27000},{"name":"Nova","cls":"qdrv_raco_s02_nova_scitem","size":2,"grade":"C","klass":"Stealth","mfr":"RAMP Corporation","mfrCode":"RACO","v":210720.0,"a1":5044.8,"a2":7268.571,"ve":84000.0,"spool":7.3,"cd":13.2,"fuel":0.01853,"fuelRate":0.018,"hp":350,"mass":270,"em":12500},{"name":"Odyssey","cls":"qdrv_tars_s02_odyssey_scitem","size":2,"grade":"C","klass":"Civilian","mfr":"Tarsus","mfrCode":"TARS","v":238314.3,"a1":5705.428,"a2":8631.428,"ve":84000.0,"spool":6.9,"cd":14.3,"fuel":0.0109,"fuelRate":0.022,"hp":410,"mass":450,"em":22500},{"name":"Quest","cls":"qdrv_tars_s02_quest_scitem","size":2,"grade":"D","klass":"Civilian","mfr":"Tarsus","mfrCode":"TARS","v":214482.9,"a1":5134.885,"a2":7768.285,"ve":84000.0,"spool":7.6,"cd":15.7,"fuel":0.011227,"fuelRate":0.022,"hp":360,"mass":450,"em":22500},{"name":"Sojourn","cls":"qdrv_tars_s02_sojourn_scitem","size":2,"grade":"B","klass":"Civilian","mfr":"Tarsus","mfrCode":"TARS","v":262145.7,"a1":6275.971,"a2":9494.571,"ve":84000.0,"spool":6.3,"cd":12.8,"fuel":0.010355,"fuelRate":0.022,"hp":470,"mass":450,"em":22500},{"name":"SparkFire","cls":"qdrv_acas_s02_sparkfire_scitem","size":2,"grade":"C","klass":"Competition","mfr":"Ace Astrogation","mfrCode":"ACAS","v":301028.6,"a1":6936.6,"a2":10494.0,"ve":84000.0,"spool":8,"cd":16.5,"fuel":0.00545,"fuelRate":0.022,"hp":290,"mass":420,"em":32400},{"name":"Spicule","cls":"qdrv_raco_s02_spicule_scitem","size":2,"grade":"A","klass":"Stealth","mfr":"RAMP Corporation","mfrCode":"RACO","v":273936.0,"a1":6558.24,"a2":9449.143,"ve":84000.0,"spool":6,"cd":9.2,"fuel":0.02071,"fuelRate":0.018,"hp":460,"mass":270,"em":12500},{"name":"SunFire","cls":"qdrv_acas_s02_sunfire_scitem","size":2,"grade":"B","klass":"Competition","mfr":"Ace Astrogation","mfrCode":"ACAS","v":331131.4,"a1":7630.26,"a2":11543.4,"ve":84000.0,"spool":7.2,"cd":14.9,"fuel":0.00654,"fuelRate":0.022,"hp":330,"mass":420,"em":32400},{"name":"Torrent","cls":"qdrv_arcc_s02_torrent_scitem","size":2,"grade":"C","klass":"Civilian","mfr":"ArcCorp","mfrCode":"ARCC","v":263400.0,"a1":6005.714,"a2":8631.428,"ve":84000.0,"spool":7.3,"cd":14.3,"fuel":0.011881,"fuelRate":0.022,"hp":410,"mass":630,"em":27000},{"name":"XL-1","cls":"qdrv_wetk_s02_xl1_scitem","size":2,"grade":"A","klass":"Military","mfr":"Wei-Tek","mfrCode":"WETK","v":264152.6,"a1":8588.171,"a2":11693.31,"ve":84000.0,"spool":5.4,"cd":10.4,"fuel":0.02398,"fuelRate":0.021,"hp":840,"mass":440,"em":26300},{"name":"Yaluk","cls":"qdrv_just_s02_yaluk_scitem","size":2,"grade":"D","klass":"Industrial","mfr":"Juno Starwerk","mfrCode":"JUST","v":248348.6,"a1":6486.171,"a2":8994.857,"ve":84000.0,"spool":8.7,"cd":19.8,"fuel":0.006758,"fuelRate":0.02,"hp":430,"mass":840,"em":34700},{"name":"Yeager","cls":"qdrv_wetk_s02_yeager_scitem","size":2,"grade":"B","klass":"Military","mfr":"Wei-Tek","mfrCode":"WETK","v":223513.7,"a1":7266.914,"a2":9894.343,"ve":84000.0,"spool":6,"cd":13.4,"fuel":0.02289,"fuelRate":0.021,"hp":750,"mass":440,"em":26300},{"name":"Agni","cls":"qdrv_just_s03_agni_scitem","size":3,"grade":"B","klass":"Industrial","mfr":"Juno Starwerk","mfrCode":"JUST","v":585715.6,"a1":4685.175,"a2":5969.838,"ve":190000.0,"spool":8.5,"cd":21.6,"fuel":0.036064,"fuelRate":0.036,"hp":1600,"mass":2500,"em":44600},{"name":"Balandin","cls":"qdrv_wetk_s03_balandin_scitem","size":3,"grade":"B","klass":"Military","mfr":"Wei-Tek","mfrCode":"WETK","v":431299.7,"a1":4294.744,"a2":5372.854,"ve":190000.0,"spool":7,"cd":17.8,"fuel":0.13524,"fuelRate":0.038,"hp":2100,"mass":1300,"em":33800},{"name":"Drifter","cls":"qdrv_tars_s03_drifter_scitem","size":3,"grade":"D","klass":"Civilian","mfr":"Tarsus","mfrCode":"TARS","v":413873.4,"a1":3034.716,"a2":4218.356,"ve":190000.0,"spool":8.8,"cd":20.9,"fuel":0.066332,"fuelRate":0.039,"hp":990,"mass":1400,"em":30000},{"name":"Echo","cls":"qdrv_arcc_s03_echo_scitem","size":3,"grade":"D","klass":"Civilian","mfr":"ArcCorp","mfrCode":"ARCC","v":457439.1,"a1":3194.438,"a2":4218.356,"ve":190000.0,"spool":9.3,"cd":20.9,"fuel":0.049588,"fuelRate":0.039,"hp":990,"mass":1900,"em":36000},{"name":"Erebos","cls":"qdrv_rsi_s03_erebos_scitem","size":3,"grade":"A","klass":"Civilian","mfr":"Roberts Space Industries","mfrCode":"RSI","v":629281.3,"a1":4152.769,"a2":5772.488,"ve":190000.0,"spool":7.3,"cd":12.6,"fuel":0.049588,"fuelRate":0.039,"hp":1500,"mass":1900,"em":36000},{"name":"Fissure","cls":"qdrv_arcc_s03_fissure_scitem","size":3,"grade":"C","klass":"Civilian","mfr":"ArcCorp","mfrCode":"ARCC","v":508265.6,"a1":3549.375,"a2":4687.063,"ve":190000.0,"spool":8.5,"cd":19,"fuel":0.070196,"fuelRate":0.039,"hp":1100,"mass":1900,"em":36000},{"name":"Impulse","cls":"qdrv_arcc_s03_impulse_scitem","size":3,"grade":"B","klass":"Civilian","mfr":"ArcCorp","mfrCode":"ARCC","v":559092.2,"a1":3904.313,"a2":5155.769,"ve":190000.0,"spool":7.7,"cd":17.1,"fuel":0.074704,"fuelRate":0.039,"hp":1300,"mass":1900,"em":36000},{"name":"Kama","cls":"qdrv_just_s03_kama_scitem","size":3,"grade":"C","klass":"Industrial","mfr":"Juno Starwerk","mfrCode":"JUST","v":532468.7,"a1":4259.25,"a2":5427.125,"ve":190000.0,"spool":9.3,"cd":24,"fuel":0.03864,"fuelRate":0.036,"hp":1400,"mass":2500,"em":44600},{"name":"Metis","cls":"qdrv_rsi_s03_metis_scitem","size":3,"grade":"C","klass":"Civilian","mfr":"Roberts Space Industries","mfrCode":"RSI","v":484062.5,"a1":3194.438,"a2":4440.375,"ve":190000.0,"spool":8.9,"cd":18,"fuel":0.059892,"fuelRate":0.039,"hp":1100,"mass":1900,"em":36000},{"name":"Pontes","cls":"qdrv_wetk_s03_pontes_scitem","size":3,"grade":"C","klass":"Military","mfr":"Wei-Tek","mfrCode":"WETK","v":392090.6,"a1":3904.313,"a2":4884.413,"ve":190000.0,"spool":7.7,"cd":19.8,"fuel":0.12236,"fuelRate":0.038,"hp":1800,"mass":1300,"em":33800},{"name":"Ranger","cls":"qdrv_tars_s03_ranger_scitem","size":3,"grade":"B","klass":"Civilian","mfr":"Tarsus","mfrCode":"TARS","v":505845.3,"a1":3709.097,"a2":5155.769,"ve":190000.0,"spool":7.4,"cd":17.1,"fuel":0.06118,"fuelRate":0.039,"hp":1300,"mass":1400,"em":30000},{"name":"TS-2","cls":"qdrv_wetk_s03_ts2_scitem","size":3,"grade":"A","klass":"Military","mfr":"Wei-Tek","mfrCode":"WETK","v":509717.8,"a1":5075.606,"a2":6349.736,"ve":190000.0,"spool":6.3,"cd":13.9,"fuel":0.14168,"fuelRate":0.038,"hp":2300,"mass":1300,"em":33800},{"name":"Tyche","cls":"qdrv_rsi_s03_tyche_scitem","size":3,"grade":"B","klass":"Civilian","mfr":"Roberts Space Industries","mfrCode":"RSI","v":532468.7,"a1":3513.881,"a2":4884.413,"ve":190000.0,"spool":8.1,"cd":16.2,"fuel":0.054096,"fuelRate":0.039,"hp":1300,"mass":1900,"em":36000},{"name":"Vesta","cls":"qdrv_just_s03_vesta_scitem","size":3,"grade":"D","klass":"Industrial","mfr":"Juno Starwerk","mfrCode":"JUST","v":479221.9,"a1":3833.325,"a2":4884.413,"ve":190000.0,"spool":10.1,"cd":26.4,"fuel":0.039928,"fuelRate":0.036,"hp":1200,"mass":2500,"em":44600},{"name":"Wanderer","cls":"qdrv_tars_s03_wanderer_scitem","size":3,"grade":"C","klass":"Civilian","mfr":"Tarsus","mfrCode":"TARS","v":459859.4,"a1":3371.906,"a2":4687.063,"ve":190000.0,"spool":8.1,"cd":19,"fuel":0.0644,"fuelRate":0.039,"hp":1100,"mass":1400,"em":30000},{"name":"Allegro","cls":"qdrv_orig_s04_890j_scitem","size":4,"grade":"A","klass":"Civilian","mfr":"?","mfrCode":null,"v":1262910.0,"a1":2404.215,"a2":21945.0,"ve":200000.0,"spool":9.9,"cd":29.3,"fuel":0.0613,"fuelRate":0.055,"hp":9900,"mass":12000,"em":41300},{"name":"Frontline","cls":"qdrv_wetk_s04_idris_temp","size":4,"grade":"A","klass":null,"mfr":"?","mfrCode":null,"v":974244.9,"a1":2518.701,"a2":20691.0,"ve":200000.0,"spool":9,"cd":27.6,"fuel":0.0613,"fuelRate":0.053,"hp":48000,"mass":35000,"em":41300}],"routes":[{"from":"Crusader","to":"Hurston","gm":32.0},{"from":"microTech","to":"ArcCorp","gm":59.0},{"from":"Hurston","to":"Stanton-Nyx Gateway","gm":81.0}]}</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script>
+(() => {
+const RAW = JSON.parse(document.getElementById('qd-data').textContent);
+const DR = RAW.drives.map((d, i) => ({...d, id: i}));
+const GM = 1e6; // km per Gm
+const SIZES = [1, 2, 3, 4].filter(s => DR.some(d => d.size === s));
+const SYM = {1: d3.symbolCircle, 2: d3.symbolSquare, 3: d3.symbolTriangle, 4: d3.symbolDiamond};
+const st = {
+  sizes: new Set(SIZES), maxGm: 100, only: false, model: 'wiki', spool: false, selGm: 30,
+  pinned: new Set(['FoxFire', 'Huracan', 'TS-2', 'Allegro'].map(n => DR.findIndex(d => d.name === n)).filter(i => i >= 0)),
+  hover: null, sort: {key: 'time', dir: 1}, q: '', lang: 'th'
+};
+try { const s = JSON.parse(localStorage.getItem('qdatlas') || 'null'); if (s) { if (s.sizes) { const z = s.sizes.filter(x => SIZES.includes(x)); if (z.length) st.sizes = new Set(z); } Object.assign(st, {maxGm: s.maxGm ?? st.maxGm, only: !!s.only, model: s.model ?? st.model, spool: !!s.spool, selGm: s.selGm ?? st.selGm, lang: s.lang === 'en' ? 'en' : 'th'}); if (s.pins) st.pinned = new Set(s.pins.map(c => DR.findIndex(d => d.cls === c)).filter(i => i >= 0)); } } catch (e) {}
+const save = () => { try { localStorage.setItem('qdatlas', JSON.stringify({sizes: [...st.sizes], maxGm: st.maxGm, only: st.only, model: st.model, spool: st.spool, selGm: st.selGm, lang: st.lang, pins: [...st.pinned].map(i => DR[i].cls)})); } catch (e) {} };
+
+/* ---------- i18n ---------- */
+const I18N = {
+  en: {
+    axDist: 'Distance (Gm)', axTime: 'Travel time', tripAt: g => `trip ${g} Gm`, at: g => `At ${g} Gm`, rank: s => `Rank in S${s}`,
+    fastHere: 'Fastest at this distance', clickPin: 'Click to pin · set trip',
+    velSub: g => `Pinned drives on a ${g} Gm trip. Circles mark the end of stage 1 (constant a1 up to engage speed).`,
+    velEmpty: 'Pin a drive to see its speed profile.', axSince: 'Time since engage', axSpeed: 'Speed (km/s)', arrived: 'arrived',
+    axDistLog: 'Distance (Gm, log)', fastFrom: s => `Fastest S${s} from`, topSpeed: 'Top speed', axTop: 'Top speed (km/s)',
+    toTop: 'Time to top speed', distTop: 'Distance to top speed',
+    gapSub: g => `Seconds behind the fastest drive of the same size on a ${g} Gm trip.`, tripTime: 'Trip time', behind: s => `Behind best S${s}`, best: 'best',
+    col_name: 'Drive', col_size: 'Size', col_mfr: 'Maker · class', col_timeAt: g => `Time @ ${g} Gm`, col_v: 'Top speed km/s', col_a1: 'a1 km/s²', col_a2: 'a2 km/s²',
+    col_ve: 'Engage km/s', col_T: 'To top speed', col_D: 'Accel dist Gm', col_spool: 'Spool s', col_cd: 'Cooldown s', col_fuel: 'Fuel req',
+    custom: 'Custom (Trip above)', routeSub: 'Point to point, using the model and spool settings above. Bold = fastest pinned drive on that route.', noRoutes: 'No route distances in this data. Refresh the data again.',
+    noPins: 'Pin a drive to compare it here.', noMatch: 'No drive matches', pin: 'pin', isPinned: '✓ pinned',
+    pinned: 'Pinned:', none: 'none', unpin: 'Unpin', gameData: 'Game data', snapshot: 'erkul data from', checked: 'Last checked', drives: 'drives', wikiModel: 'SC Wiki model'
+  },
+  th: {
+    axDist: 'ระยะทาง (Gm)', axTime: 'เวลาเดินทาง', tripAt: g => `ทริป ${g} Gm`, at: g => `ที่ ${g} Gm`, rank: s => `อันดับใน S${s}`,
+    fastHere: 'เร็วที่สุดที่ระยะนี้', clickPin: 'คลิกเพื่อปักหมุด · ตั้งระยะทริป',
+    velSub: g => `ไดรฟ์ที่ปักหมุดบนทริประยะ ${g} Gm วงกลมคือจุดสิ้นสุดสเตจ 1 (เร่งคงที่ a1 จนถึงความเร็ว engage)`,
+    velEmpty: 'ปักหมุดไดรฟ์เพื่อดูโปรไฟล์ความเร็ว', axSince: 'เวลานับจากเริ่มกระโดด', axSpeed: 'ความเร็ว (km/s)', arrived: 'ถึงแล้ว',
+    axDistLog: 'ระยะทาง (Gm, ลอการิทึม)', fastFrom: s => `เร็วที่สุดใน S${s} ช่วง`, topSpeed: 'ความเร็วสูงสุด', axTop: 'ความเร็วสูงสุด (km/s)',
+    toTop: 'เวลาถึงความเร็วสูงสุด', distTop: 'ระยะถึงความเร็วสูงสุด',
+    gapSub: g => `จำนวนวินาทีที่ช้ากว่าไดรฟ์ที่เร็วที่สุดในขนาดเดียวกัน บนทริประยะ ${g} Gm`, tripTime: 'เวลาทริป', behind: s => `ช้ากว่าตัวที่ดีที่สุดใน S${s}`, best: 'ดีที่สุด',
+    col_name: 'ไดรฟ์', col_size: 'ขนาด', col_mfr: 'ผู้ผลิต · คลาส', col_timeAt: g => `เวลา @ ${g} Gm`, col_v: 'ความเร็วสูงสุด km/s', col_a1: 'a1 km/s²', col_a2: 'a2 km/s²',
+    col_ve: 'ความเร็ว engage km/s', col_T: 'ถึงความเร็วสูงสุด', col_D: 'ระยะเร่ง Gm', col_spool: 'สพูล s', col_cd: 'คูลดาวน์ s', col_fuel: 'อัตราใช้เชื้อเพลิง',
+    custom: 'กำหนดเอง (ช่องทริปด้านบน)', routeSub: 'เวลาจากจุดถึงจุด ตามโมเดลและการตั้งค่าสพูลด้านบน ตัวหนา = ไดรฟ์ที่ปักหมุดซึ่งเร็วที่สุดในเส้นทางนั้น', noRoutes: 'ข้อมูลชุดนี้ไม่มีระยะทางของเส้นทาง ให้ดึงข้อมูลใหม่',
+    noPins: 'ปักหมุดไดรฟ์เพื่อเปรียบเทียบที่นี่', noMatch: 'ไม่พบไดรฟ์', pin: 'ปักหมุด', isPinned: '✓ ปักหมุดแล้ว',
+    pinned: 'ปักหมุด:', none: 'ยังไม่มี', unpin: 'เลิกปักหมุด', gameData: 'ข้อมูลเกม', snapshot: 'ข้อมูล erkul ณ', checked: 'ตรวจสอบล่าสุด', drives: 'ไดรฟ์', wikiModel: 'โมเดลจาก SC Wiki',
+    /* static */
+    h1: 'แอตลาสควอนตัมไดรฟ์',
+    disclaimer: 'โปรเจกต์แฟนเมดอย่างไม่เป็นทางการ ไม่มีความเกี่ยวข้องหรือได้รับการรับรองจาก Cloud Imperium Games ส่วน Star Citizen เป็นเครื่องหมายการค้าของ Cloud Imperium',
+    lede: 'เวลาเดินทาง โปรไฟล์ความเร็ว และการได้เปรียบระหว่างทริปสั้นกับทริปไกล ของควอนตัมไดรฟ์ทุกตัวใน Star Citizen เวอร์ชันปัจจุบัน',
+    size: 'ขนาด', range: 'ช่วงระยะ', trip: 'ทริป', model: 'โมเดล',
+    find: 'ค้นหาไดรฟ์เพื่อปักหมุด', only: 'แสดงเฉพาะที่ปักหมุด', hRoute: 'เวลาวาร์ปของไดรฟ์ที่ปักหมุด',
+    mWiki: 'Wiki · สองสเตจ', mWikiT: 'เร่งสองสเตจโดยใช้ความเร็ว engage (SC Wiki)', mErkulT: 'เร่งเชิงเส้นจาก a1 ไป a2 ไม่ใช้ความเร็ว engage (เครื่องคำนวณของ erkul)',
+    spool: 'รวมเวลาสพูล',
+    hMain: 'เวลาเดินทางเทียบกับระยะทาง', subMain: 'แต่ละเส้นคือไดรฟ์หนึ่งตัว ชี้เมาส์เพื่ออ่านเวลาที่ระยะใดก็ได้ คลิกที่เส้นเพื่อปักหมุดและตั้งระยะทริป',
+    hVel: 'โปรไฟล์ความเร็ว',
+    hWin: 'ไดรฟ์ที่เร็วที่สุดตามระยะทาง', subWin: 'ไดรฟ์ที่ถึงก่อนในแต่ละขนาด ตลอดช่วงระยะที่เลือก ทริปสั้นได้เปรียบที่อัตราเร่ง ทริปไกลได้เปรียบที่ความเร็วสูงสุด',
+    hGap: 'เทียบเวลาวาร์ปกับตัวที่เร็วที่สุด',
+    hTab: 'ไดรฟ์ทั้งหมด', subTab: 'คลิกหัวคอลัมน์เพื่อเรียงลำดับ คลิกแถวเพื่อปักหมุด เวลาตัวหนา = เร็วที่สุดในขนาดนั้นที่ระยะทริปที่เลือก',
+    q: 'กรองตามชื่อหรือผู้ผลิต',
+    notes1: `<h3 id="h-notes">วิธีคำนวณเวลาเดินทาง</h3>
+      <p>การเดินทางมีได้สูงสุดสามช่วง: เร่งความเร็ว, ครูซที่ความเร็วสูงสุด <code>Vmax</code> แล้วชะลอตามเส้นโค้งที่สะท้อนกับช่วงเร่ง การเร่งแบ่งเป็นสองสเตจ สเตจ 1 เร่งคงที่ <code>a1</code> จนถึงความเร็ว engage <code>Ve</code> สเตจ 2 เพิ่มอัตราเร่งแบบเชิงเส้นจาก <code>a1</code> ไปถึง <code>a2</code> จนถึง <code>Vmax</code></p>
+      <span class="formula">T1 = Ve / a1
+T2 = 2(Vmax − Ve) / (a1 + a2)
+D  = ½·a1·(T1² + T2²) + ⅙·(a2 − a1)·T2² + Ve·T2</span>
+      <p>ถ้าทริปยาวอย่างน้อย <code>2D</code> เวลา = <code>2(T1+T2) + (ระยะ − 2D)/Vmax</code> ทริปที่สั้นกว่านั้นจะไปไม่ถึง <code>Vmax</code> หน้านี้จึงหาเวลาที่ใช้เดินทางครึ่งระยะแล้วคูณสอง</p>`,
+    notes2: `<h3>ที่มาของตัวเลข</h3>
+      <ul>
+        <li>ค่าของไดรฟ์มาจากแคตตาล็อกของ erkul.games (กลุ่ม <code>quantumdrives</code>): <code>driveSpeed</code>, <code>stageOneAccelRate</code>, <code>stageTwoAccelRate</code> และ <code>engageSpeed</code> ในหน่วย m/s และ m/s² หน้านี้แสดงเป็น km/s</li>
+        <li><code>engageSpeed</code> คือ <code>Ve</code> ใน wiki เมื่อใช้ค่านี้ โมเดลให้เวลาแต่ละสเตจตรงกับที่ wiki วัดได้ (ตรวจสอบกับเกมเวอร์ชัน 4.10) เช่น Huracan: T1 10.6 วินาที, T2 23.2 วินาที และใช้ระยะ 4.80 Gm กว่าจะถึงความเร็วสูงสุด</li>
+        <li>ตัวเลือกโมเดล <b>erkul</b> ตรงกับเครื่องคำนวณในเว็บ erkul ซึ่งข้ามสเตจ 1 แล้วเร่งจาก a1 ไป a2 ตั้งแต่ความเร็วศูนย์ ไดรฟ์ S1 ได้ผลเท่ากันทั้งสองแบบ (ความเร็ว engage แค่ 1.5 km/s) ส่วน S2–S4 จะเร็วกว่าโมเดล wiki ไม่กี่วินาที</li>
+        <li>wiki ระบุว่าเวลาจริงในเกมอาจต่างไปตามประสิทธิภาพของเซิร์ฟเวอร์ และหน้านี้ไม่รวมเวลาคาลิเบรตและเวลาหันลำ</li>
+      </ul>`
+  }
+};
+const t = (k, ...a) => { const v = I18N[st.lang]?.[k] ?? I18N.en[k] ?? k; return typeof v === 'function' ? v(...a) : v; };
+const STATIC = [['data-i18n', 'textContent'], ['data-i18n-html', 'innerHTML'], ['data-i18n-ph', 'placeholder'], ['data-i18n-title', 'title']];
+STATIC.forEach(([attr, prop]) => document.querySelectorAll(`[${attr}]`).forEach(el => { el['_en_' + prop] = el[prop]; }));
+function applyStatic() {
+  document.documentElement.lang = st.lang;
+  STATIC.forEach(([attr, prop]) => document.querySelectorAll(`[${attr}]`).forEach(el => {
+    const k = el.getAttribute(attr); const v = st.lang === 'en' ? el['_en_' + prop] : (I18N.th[k] ?? el['_en_' + prop]);
+    if (el[prop] !== v) el[prop] = v;
+  }));
+}
+
+/* ---------- physics ---------- */
+function prof(d) {
+  const ve = st.model === 'erkul' ? 0 : Math.min(d.ve, d.v);
+  const T1 = ve / d.a1, T2 = 2 * (d.v - ve) / (d.a1 + d.a2);
+  const D1 = .5 * d.a1 * T1 * T1;
+  const D = D1 + .5 * d.a1 * T2 * T2 + (d.a2 - d.a1) * T2 * T2 / 6 + ve * T2;
+  return {ve, T1, T2, T: T1 + T2, D, D1};
+}
+function distAt(d, p, t) { if (t <= p.T1) return .5 * d.a1 * t * t; const u = t - p.T1; return p.D1 + p.ve * u + .5 * d.a1 * u * u + (d.a2 - d.a1) * u * u * u / (6 * p.T2); }
+function velAt(d, p, t) { if (t <= p.T1) return d.a1 * t; const u = Math.min(t - p.T1, p.T2); return p.ve + d.a1 * u + (d.a2 - d.a1) * u * u / (2 * p.T2); }
+function travelS(d, p, km) { // pure travel, no spool
+  if (km <= 0) return 0;
+  if (km >= 2 * p.D) return 2 * p.T + (km - 2 * p.D) / d.v;
+  let lo = 0, hi = p.T; for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2; if (distAt(d, p, m) < km / 2) lo = m; else hi = m; }
+  return lo + hi;
+}
+const tTot = (d, km) => travelS(d, d.p, km) + (st.spool ? d.spool : 0);
+
+/* ---------- helpers ---------- */
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const col = s => css('--s' + s);
+const fmtDur = s => { if (!isFinite(s)) return '–'; if (s < 60) return s.toFixed(s < 10 ? 1 : 0) + ' s'; const m = Math.floor(s / 60), r = Math.round(s - m * 60); if (m < 60) return m + ':' + String(r === 60 ? 59 : r).padStart(2, '0'); return Math.floor(m / 60) + 'h ' + String(m % 60).padStart(2, '0') + 'm'; };
+const fmtAxisDur = s => s < 60 ? s + 's' : (s % 60 === 0 ? (s / 60) + 'm' : fmtDur(s));
+const fmtGm = g => g >= 10 ? g.toFixed(0) : g >= 1 ? g.toFixed(1) : g.toFixed(2);
+const fmtN = (v, dp = 0) => v.toLocaleString(undefined, {maximumFractionDigits: dp, minimumFractionDigits: dp});
+const visible = () => DR.filter(d => st.sizes.has(d.size));
+function tipAt(el, html, x, y) {
+  el.innerHTML = html; el.hidden = false;
+  const box = el.parentElement.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
+  let left = x + 16; if (left + w > box.width) left = Math.max(0, x - w - 16);
+  let top = y - h / 2; top = Math.max(0, Math.min(top, box.height - h));
+  el.style.left = left + 'px'; el.style.top = top + 'px';
+}
+function niceTimeTicks(max) {
+  const steps = [5, 10, 15, 30, 60, 120, 180, 300, 600, 900, 1200, 1800, 3600, 7200];
+  const step = steps.find(s => max / s <= 7) || 7200; const out = []; for (let v = 0; v <= max + 1e-9; v += step) out.push(v); return out;
+}
+
+/* ---------- controls ---------- */
+const chipsEl = document.getElementById('sizeChips');
+SIZES.forEach(s => {
+  const b = document.createElement('button'); b.className = 'chip'; b.style.setProperty('--c', `var(--s${s})`);
+  b.innerHTML = `<span class="sw"></span>S${s}`; b.dataset.s = s;
+  b.onclick = () => { st.sizes.has(s) ? st.sizes.delete(s) : st.sizes.add(s); if (!st.sizes.size) st.sizes.add(s); update(); };
+  chipsEl.appendChild(b);
+});
+document.getElementById('sizeLegend').innerHTML = SIZES.map(s => `<span><svg width="14" height="14" viewBox="-7 -7 14 14"><path d="${d3.symbol(SYM[s], 60)()}" fill="var(--s${s})"/></svg>S${s} · ${DR.filter(d => d.size === s).length}</span>`).join('');
+function segBind(id, key, cast = v => v) {
+  const el = document.getElementById(id);
+  el.querySelectorAll('button').forEach(b => b.onclick = () => { st[key] = cast(b.dataset.v); update(); });
+  return () => el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(String(st[key]) === b.dataset.v)));
+}
+const syncModel = segBind('model', 'model'), syncLang = segBind('lang', 'lang');
+const maxSel = document.getElementById('maxDist'), selIn = document.getElementById('selDist'), spoolIn = document.getElementById('spool');
+maxSel.onchange = () => { st.maxGm = +maxSel.value; update(); };
+selIn.onchange = () => { const v = +selIn.value; if (v > 0) { st.selGm = Math.min(v, 600); update(); } };
+spoolIn.onchange = () => { st.spool = spoolIn.checked; update(); };
+document.getElementById('q').oninput = e => { st.q = e.target.value.toLowerCase(); renderTable(); };
+const onlyIn = document.getElementById('only');
+onlyIn.onchange = () => { st.only = onlyIn.checked; update(); };
+
+/* drive search with suggestions */
+const findEl = document.getElementById('find'), suggEl = document.getElementById('sugg');
+let hits = [], active = 0;
+const squash = s => s.toLowerCase().replace(/[^a-z0-9]/g, ''); // "ts2" finds TS-2
+function closeSugg() { suggEl.hidden = true; findEl.setAttribute('aria-expanded', 'false'); findEl.removeAttribute('aria-activedescendant'); }
+function drawSugg() {
+  suggEl.innerHTML = hits.length ? hits.map((d, i) => `<li role="option" id="opt${i}" data-i="${i}" aria-selected="${i === active}"><span class="dot" style="background:var(--s${d.size})"></span>${d.name}<small>S${d.size}${d.grade ? ' ' + d.grade : ''} · ${d.mfrCode || d.mfr}</small><em>${st.pinned.has(d.id) ? t('isPinned') : t('pin')}</em></li>`).join('') : `<li class="empty">${t('noMatch')}</li>`;
+  suggEl.hidden = false; findEl.setAttribute('aria-expanded', 'true');
+  if (hits.length) { findEl.setAttribute('aria-activedescendant', 'opt' + active); document.getElementById('opt' + active).scrollIntoView({block: 'nearest'}); }
+}
+function search() {
+  const q = squash(findEl.value);
+  const rank = d => squash(d.name).startsWith(q) ? 0 : squash(d.name).includes(q) ? 1 : squash(d.mfr + (d.mfrCode || '') + (d.klass || '') + 's' + d.size).includes(q) ? 2 : 3;
+  hits = DR.filter(d => rank(d) < 3).sort((a, b) => rank(a) - rank(b) || a.size - b.size || a.name.localeCompare(b.name));
+  active = 0; drawSugg();
+}
+function pick(i) { const d = hits[i]; if (!d) return; findEl.value = ''; closeSugg(); togglePin(d.id); }
+findEl.oninput = search; findEl.onfocus = search; findEl.onclick = search; findEl.onblur = closeSugg;
+findEl.onkeydown = e => {
+  if (e.key === 'Escape') { findEl.value = ''; closeSugg(); return; }
+  if (suggEl.hidden) { if (e.key === 'ArrowDown') search(); return; }
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (hits.length) { active = (active + (e.key === 'ArrowDown' ? 1 : -1) + hits.length) % hits.length; drawSugg(); } }
+  else if (e.key === 'Enter') { e.preventDefault(); pick(active); }
+};
+// mousedown, so the choice lands before the input's blur closes the list
+suggEl.onmousedown = e => { e.preventDefault(); const li = e.target.closest('li[data-i]'); if (li) pick(+li.dataset.i); };
+
+function togglePin(id) { st.pinned.has(id) ? st.pinned.delete(id) : st.pinned.add(id); update(); }
+
+/* ---------- main chart ---------- */
+const mainEl = document.getElementById('mainChart');
+let mainState = null;
+function renderMain() {
+  const W = mainEl.clientWidth, narrow = W < 600, H = narrow ? 340 : 460;
+  const m = {t: 12, r: narrow ? 70 : 96, b: 44, l: 54};
+  // pinned drives stay on the chart even when their size is filtered out
+  const vis = DR.filter(d => st.pinned.has(d.id) || (!st.only && st.sizes.has(d.size)));
+  const x = d3.scaleLinear().domain([0, st.maxGm]).range([m.l, W - m.r]);
+  const N = 240;
+  const xsG = d3.range(N + 1).map(i => st.maxGm * i / N);
+  vis.forEach(d => { d.series = xsG.map(g => [g, tTot(d, g * GM)]); });
+  const tmax = d3.max(vis, d => d.series[N][1]) || 1;
+  const yt = niceTimeTicks(tmax * 1.02);
+  const y = d3.scaleLinear().domain([0, yt[yt.length - 1] < tmax ? tmax : yt[yt.length - 1]]).range([H - m.b, m.t]);
+  mainEl.innerHTML = '';
+  if (!vis.length) { mainEl.innerHTML = `<p class="hint">${t('noPins')}</p>`; return; }
+  const svg = d3.select(mainEl).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img').attr('aria-label', 'Travel time versus distance for each quantum drive');
+  svg.append('g').attr('class', 'gridline').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).tickValues(yt).tickSize(-(W - m.l - m.r)).tickFormat(''));
+  const xAxis = d3.axisBottom(x).ticks(narrow ? 5 : 10);
+  svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`).call(xAxis);
+  svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).tickValues(yt).tickFormat(fmtAxisDur));
+  svg.append('text').attr('class', 'axis-title').attr('x', (m.l + W - m.r) / 2).attr('y', H - 8).attr('text-anchor', 'middle').text(t('axDist'));
+  svg.append('text').attr('class', 'axis-title').attr('transform', `translate(12,${(m.t + H - m.b) / 2}) rotate(-90)`).attr('text-anchor', 'middle').text(t('axTime'));
+  // selected distance marker
+  if (st.selGm <= st.maxGm) {
+    svg.append('line').attr('x1', x(st.selGm)).attr('x2', x(st.selGm)).attr('y1', m.t).attr('y2', H - m.b).attr('stroke', 'var(--accent)').attr('stroke-dasharray', '3 3').attr('stroke-width', 1.5);
+    svg.append('text').attr('x', x(st.selGm) + 4).attr('y', m.t + 10).attr('class', 'dlabel').attr('fill', 'var(--accent)').style('fill', 'var(--accent)').text(t('tripAt', fmtGm(st.selGm)));
+  }
+  const line = d3.line().x(p => x(p[0])).y(p => y(p[1]));
+  const order = vis.slice().sort((a, b) => st.pinned.has(a.id) - st.pinned.has(b.id));
+  const g = svg.append('g').attr('fill', 'none').attr('stroke-linejoin', 'round').attr('stroke-linecap', 'round');
+  const paths = g.selectAll('path').data(order, d => d.id).join('path')
+    .attr('d', d => line(d.series)).attr('stroke', d => `var(--s${d.size})`)
+    .attr('stroke-width', d => st.pinned.has(d.id) ? 2.5 : 1.25)
+    .attr('stroke-opacity', d => st.pinned.has(d.id) ? 1 : .38);
+  // end labels for pinned
+  const lab = order.filter(d => st.pinned.has(d.id)).map(d => ({d, y: y(d.series[N][1])})).sort((a, b) => a.y - b.y);
+  for (let i = 1; i < lab.length; i++) if (lab[i].y - lab[i - 1].y < 13) lab[i].y = lab[i - 1].y + 13;
+  for (let i = lab.length - 2; i >= 0; i--) if (lab[i].y > Math.min(H - m.b, lab[i + 1].y - 13)) lab[i].y = Math.min(H - m.b, lab[i + 1].y) - 13;
+  svg.append('g').selectAll('text').data(lab).join('text').attr('class', 'dlabel').attr('x', W - m.r + 6).attr('y', l => l.y + 4).text(l => l.d.name);
+  // hover layer
+  const hl = svg.append('path').attr('fill', 'none').attr('stroke-width', 3).attr('pointer-events', 'none');
+  const cross = svg.append('line').attr('y1', m.t).attr('y2', H - m.b).attr('stroke', 'var(--ink-3)').attr('stroke-width', 1).attr('pointer-events', 'none').attr('opacity', 0);
+  const dotG = svg.append('circle').attr('r', 5).attr('stroke', 'var(--panel)').attr('stroke-width', 2).attr('opacity', 0).attr('pointer-events', 'none');
+  const tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true; mainEl.appendChild(tip);
+  const ov = svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', H - m.t - m.b).attr('fill', 'transparent').style('cursor', 'crosshair');
+  function nearest(px, py) {
+    const gm = x.invert(px); let best = null, bd = Infinity;
+    vis.forEach(d => { const t = tTot(d, gm * GM), dy = Math.abs(y(t) - py); if (dy < bd) { bd = dy; best = d; } });
+    return {gm, d: best};
+  }
+  ov.on('pointermove', ev => {
+    const [px, py] = d3.pointer(ev); const {gm, d} = nearest(px, py); if (!d) return;
+    st.hover = d.id;
+    paths.attr('stroke-opacity', p => p.id === d.id ? 1 : (st.pinned.has(p.id) ? .55 : .14));
+    hl.attr('d', line(d.series)).attr('stroke', `var(--s${d.size})`);
+    cross.attr('x1', px).attr('x2', px).attr('opacity', .6);
+    const t = tTot(d, gm * GM); dotG.attr('cx', px).attr('cy', y(t)).attr('fill', `var(--s${d.size})`).attr('opacity', 1);
+    const best = SIZES.filter(s => st.sizes.has(s)).map(s => { const c = DR.filter(v => v.size === s); const b = d3.least(c, v => tTot(v, gm * GM)); return b ? {s, b, t: tTot(b, gm * GM)} : null; }).filter(Boolean);
+    const inClass = DR.filter(v => v.size === d.size).sort((a, b) => tTot(a, gm * GM) - tTot(b, gm * GM));
+    const rank = inClass.indexOf(d) + 1;
+    tipAt(tip, `<h4><span class="dot" style="background:var(--s${d.size})"></span>${d.name} <span style="color:var(--ink-3);font-weight:500">S${d.size}</span></h4>
+      <div class="row">${t('at', fmtGm(gm))} <b>${fmtDur(t)}</b></div>
+      <div class="row">${t('rank', d.size)} <b>${rank} / ${inClass.length}</b></div>
+      <div class="k">${t('fastHere')}</div>
+      ${best.map(o => `<div class="row"><span><span class="dot" style="background:var(--s${o.s})"></span>S${o.s} ${o.b.name}</span><b>${fmtDur(o.t)}</b></div>`).join('')}
+      <div class="k" style="margin-top:4px">${t('clickPin')}</div>`, px, py);
+  }).on('pointerleave', () => {
+    st.hover = null; paths.attr('stroke-opacity', d => st.pinned.has(d.id) ? 1 : .38);
+    hl.attr('d', null); cross.attr('opacity', 0); dotG.attr('opacity', 0); tip.hidden = true;
+  }).on('click', ev => {
+    const [px, py] = d3.pointer(ev); const {gm, d} = nearest(px, py); if (!d) return;
+    st.selGm = +gm.toFixed(gm < 1 ? 2 : 1); if (!st.pinned.has(d.id)) st.pinned.add(d.id); update();
+  });
+}
+
+/* ---------- speed profile ---------- */
+const velEl = document.getElementById('velChart');
+function renderVel() {
+  const W = velEl.clientWidth, H = 300, m = {t: 12, r: 16, b: 44, l: 58};
+  const km = st.selGm * GM;
+  const ds = [...st.pinned].map(i => DR[i]).filter(Boolean);
+  document.getElementById('velSub').textContent = ds.length ? t('velSub', fmtGm(st.selGm)) : t('velEmpty');
+  velEl.innerHTML = ''; if (!ds.length) return;
+  const curves = ds.map(d => { const tt = travelS(d, d.p, km); const n = 220; const pts = d3.range(n + 1).map(i => { const t = tt * i / n; return [t, velAt(d, d.p, Math.min(t, tt - t, d.p.T))]; }); return {d, tt, pts}; });
+  const x = d3.scaleLinear().domain([0, d3.max(curves, c => c.tt)]).range([m.l, W - m.r]);
+  const y = d3.scaleLinear().domain([0, d3.max(curves, c => d3.max(c.pts, p => p[1])) * 1.08]).nice().range([H - m.b, m.t]);
+  const svg = d3.select(velEl).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H);
+  svg.append('g').attr('class', 'gridline').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - m.l - m.r)).tickFormat(''));
+  svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickValues(niceTimeTicks(x.domain()[1])).tickFormat(fmtAxisDur));
+  svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(v => d3.format('~s')(v)));
+  svg.append('text').attr('class', 'axis-title').attr('x', (m.l + W - m.r) / 2).attr('y', H - 8).attr('text-anchor', 'middle').text(t('axSince'));
+  svg.append('text').attr('class', 'axis-title').attr('transform', `translate(12,${(m.t + H - m.b) / 2}) rotate(-90)`).attr('text-anchor', 'middle').text(t('axSpeed'));
+  const line = d3.line().x(p => x(p[0])).y(p => y(p[1]));
+  const sameSize = d3.rollup(ds, v => v.length, d => d.size);
+  const dashIdx = new Map(); const dashes = ['', '6 3', '2 3', '10 3 2 3'];
+  curves.forEach(c => {
+    const k = (dashIdx.get(c.d.size) || 0); dashIdx.set(c.d.size, k + 1);
+    svg.append('path').attr('d', line(c.pts)).attr('fill', 'none').attr('stroke', `var(--s${c.d.size})`).attr('stroke-width', 2).attr('stroke-dasharray', sameSize.get(c.d.size) > 1 ? dashes[k % 4] : null);
+    // stage-1 marker
+    if (c.d.p.T1 > 0.5) { const t1 = Math.min(c.d.p.T1, c.tt / 2); svg.append('circle').attr('cx', x(t1)).attr('cy', y(velAt(c.d, c.d.p, t1))).attr('r', 3.5).attr('fill', 'var(--panel)').attr('stroke', `var(--s${c.d.size})`).attr('stroke-width', 2); }
+    c.labelY = y(d3.max(c.pts, p => p[1]));
+  });
+  const labs = curves.slice().sort((a, b) => a.labelY - b.labelY);
+  for (let i = 1; i < labs.length; i++) if (labs[i].labelY - labs[i - 1].labelY < 13) labs[i].labelY = labs[i - 1].labelY + 13;
+  labs.forEach(c => svg.append('text').attr('class', 'dlabel').attr('x', Math.min(x(c.tt / 2), W - m.r - 120)).attr('y', c.labelY - 5).text(`${c.d.name} · ${fmtDur(c.tt)}`));
+  // hover
+  const tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true; velEl.appendChild(tip);
+  const cross = svg.append('line').attr('y1', m.t).attr('y2', H - m.b).attr('stroke', 'var(--ink-3)').attr('opacity', 0);
+  svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', H - m.t - m.b).attr('fill', 'transparent')
+    .on('pointermove', ev => { const [px, py] = d3.pointer(ev); const t = x.invert(px); cross.attr('x1', px).attr('x2', px).attr('opacity', .6);
+      tipAt(tip, `<h4>t = ${fmtDur(t)}</h4>` + curves.map(c => { const v = t > c.tt ? null : velAt(c.d, c.d.p, Math.min(t, c.tt - t, c.d.p.T)); return `<div class="row"><span><span class="dot" style="background:var(--s${c.d.size})"></span>${c.d.name}</span><b>${v == null ? t('arrived') : fmtN(v, 0) + ' km/s'}</b></div>`; }).join(''), px, py); })
+    .on('pointerleave', () => { tip.hidden = true; cross.attr('opacity', 0); });
+}
+
+/* ---------- winners strip ---------- */
+const winEl = document.getElementById('winChart');
+function renderWin() {
+  const W = winEl.clientWidth, sizes = SIZES.filter(s => st.sizes.has(s)), rowH = 38, m = {t: 8, r: 12, b: 40, l: 40};
+  const H = m.t + m.b + sizes.length * (rowH + 10);
+  const lo = Math.min(0.05, st.maxGm / 100);
+  const x = d3.scaleLog().domain([lo, st.maxGm]).range([m.l, W - m.r]);
+  winEl.innerHTML = '';
+  const svg = d3.select(winEl).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H);
+  svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(6, '~g'));
+  svg.append('text').attr('class', 'axis-title').attr('x', (m.l + W - m.r) / 2).attr('y', H - 6).attr('text-anchor', 'middle').text(t('axDistLog'));
+  const tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true; winEl.appendChild(tip);
+  const N = 400; const gms = d3.range(N + 1).map(i => lo * Math.pow(st.maxGm / lo, i / N));
+  sizes.forEach((s, si) => {
+    const pool = DR.filter(d => d.size === s); const y0 = m.t + si * (rowH + 10);
+    svg.append('text').attr('class', 'dlabel').attr('x', 0).attr('y', y0 + rowH / 2 + 4).style('fill', 'var(--ink-3)').text('S' + s);
+    const runs = []; gms.forEach((g, i) => { const w = d3.least(pool, d => tTot(d, g * GM)); const last = runs[runs.length - 1]; if (last && last.d === w) last.to = i; else runs.push({d: w, from: i, to: i}); });
+    runs.forEach((r, ri) => {
+      const x0 = r.from === 0 ? m.l : (x(gms[r.from - 1]) + x(gms[r.from])) / 2;
+      const x1 = r.to === N ? W - m.r : (x(gms[r.to]) + x(gms[r.to + 1])) / 2;
+      const g = svg.append('g');
+      g.append('rect').attr('x', x0 + 1).attr('y', y0).attr('width', Math.max(1, x1 - x0 - 2)).attr('height', rowH).attr('rx', 4)
+        .attr('fill', `var(--s${s})`).attr('fill-opacity', ri % 2 ? .22 : .42).attr('stroke', `var(--s${s})`).attr('stroke-width', 1);
+      if (x1 - x0 > r.d.name.length * 7 + 10) g.append('text').attr('x', (x0 + x1) / 2).attr('y', y0 + rowH / 2 + 4).attr('text-anchor', 'middle').attr('class', 'dlabel').style('font-weight', 500).text(r.d.name);
+      g.append('rect').attr('x', x0).attr('y', y0).attr('width', Math.max(1, x1 - x0)).attr('height', rowH).attr('fill', 'transparent')
+        .on('pointermove', ev => { const [px, py] = d3.pointer(ev, winEl); tipAt(tip, `<h4><span class="dot" style="background:var(--s${s})"></span>${r.d.name}</h4><div class="row">${t('fastFrom', s)} <b>${fmtGm(gms[r.from])}–${fmtGm(gms[r.to])} Gm</b></div><div class="row">${t('topSpeed')} <b>${fmtN(r.d.v)} km/s</b></div>`, px, py); })
+        .on('pointerleave', () => tip.hidden = true).on('click', () => togglePin(r.d.id)).style('cursor', 'pointer');
+    });
+  });
+}
+
+/* ---------- gap to best (bar) ---------- */
+const gapEl = document.getElementById('gapChart');
+function renderGap() {
+  const km = st.selGm * GM; const vis = visible();
+  const best = new Map(SIZES.map(s => [s, d3.min(vis.filter(d => d.size === s), d => tTot(d, km))]));
+  const rows = vis.map(d => ({d, t: tTot(d, km), gap: tTot(d, km) - best.get(d.size)})).sort((a, b) => a.d.size - b.d.size || a.gap - b.gap);
+  document.getElementById('gapSub').textContent = t('gapSub', fmtGm(st.selGm));
+  const W = gapEl.clientWidth, bh = 12, gap = 2, m = {t: 4, r: 56, b: 30, l: 92};
+  const sizeBreak = 10; let yy = m.t; const pos = []; let prev = null;
+  rows.forEach(r => { if (prev !== null && r.d.size !== prev) yy += sizeBreak; pos.push(yy); yy += bh + gap; prev = r.d.size; });
+  const H = yy + m.b;
+  const x = d3.scaleLinear().domain([0, Math.max(1, d3.max(rows, r => r.gap))]).nice().range([m.l, W - m.r]);
+  gapEl.innerHTML = '';
+  const wrap = document.createElement('div'); wrap.style.maxHeight = '320px'; wrap.style.overflowY = 'auto'; gapEl.appendChild(wrap);
+  const svg = d3.select(wrap).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H);
+  svg.append('g').attr('class', 'gridline').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(5).tickSize(-(H - m.b - m.t)).tickFormat(''));
+  svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(5).tickFormat(v => '+' + v + 's'));
+  const tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true; gapEl.appendChild(tip);
+  const g = svg.append('g').selectAll('g').data(rows).join('g').attr('transform', (r, i) => `translate(0,${pos[i]})`).style('cursor', 'pointer')
+    .on('pointermove', (ev, r) => { const [px, py] = d3.pointer(ev, gapEl); tipAt(tip, `<h4><span class="dot" style="background:var(--s${r.d.size})"></span>${r.d.name}</h4><div class="row">${t('tripTime')} <b>${fmtDur(r.t)}</b></div><div class="row">${t('behind', r.d.size)} <b>+${r.gap.toFixed(1)} s</b></div>`, px, py); })
+    .on('pointerleave', () => tip.hidden = true).on('click', (ev, r) => togglePin(r.d.id));
+  g.append('rect').attr('x', 0).attr('width', W).attr('height', bh).attr('fill', 'transparent');
+  g.append('text').attr('x', m.l - 6).attr('y', bh - 2).attr('text-anchor', 'end').attr('class', 'dlabel').style('font-size', '10.5px').style('font-weight', r => st.pinned.has(r.d.id) ? 600 : 400).text(r => r.d.name);
+  g.append('rect').attr('x', m.l).attr('height', bh).attr('width', r => Math.max(r.gap > 0 ? 2 : 0, x(r.gap) - m.l)).attr('rx', 3).attr('fill', r => `var(--s${r.d.size})`).attr('fill-opacity', r => st.pinned.has(r.d.id) ? 1 : .7);
+  g.append('text').attr('x', r => x(r.gap) + 4).attr('y', bh - 2).attr('class', 'dlabel').style('font-size', '10px').style('fill', 'var(--ink-3)').text(r => r.gap < 0.05 ? t('best') : '+' + r.gap.toFixed(1));
+}
+
+/* ---------- table ---------- */
+const COLS = [
+  {k: 'name', h: 'Drive', f: d => d.name, cls: 'name'},
+  {k: 'size', h: 'Size', f: d => 'S' + d.size + (d.grade ? ' ' + d.grade : ''), v: d => d.size * 10 + (d.grade ? d.grade.charCodeAt(0) - 64 : 0)},
+  {k: 'mfr', h: 'Maker · class', f: d => `${d.mfrCode || d.mfr} · ${d.klass || ''}`, v: d => d.mfr},
+  {k: 'time', h: 'Trip time', f: d => fmtDur(d._t), v: d => d._t},
+  {k: 'v', h: 'Top speed km/s', f: d => fmtN(d.v)},
+  {k: 'a1', h: 'a1 km/s²', f: d => fmtN(d.a1)},
+  {k: 'a2', h: 'a2 km/s²', f: d => fmtN(d.a2)},
+  {k: 've', h: 'Engage km/s', f: d => fmtN(d.ve, d.ve < 10 ? 1 : 0)},
+  {k: 'T', h: 'To top speed', f: d => d.p.T.toFixed(1) + ' s', v: d => d.p.T},
+  {k: 'D', h: 'Accel dist Gm', f: d => (d.p.D / GM).toFixed(2), v: d => d.p.D},
+  {k: 'spool', h: 'Spool s', f: d => d.spool.toFixed(1)},
+  {k: 'cd', h: 'Cooldown s', f: d => d.cd.toFixed(1)},
+  {k: 'fuel', h: 'Fuel req', f: d => d.fuel.toFixed(4)},
+];
+function renderTable() {
+  const km = st.selGm * GM;
+  const thead = document.querySelector('#tbl thead'), tbody = document.querySelector('#tbl tbody');
+  thead.innerHTML = '<tr>' + COLS.map(c => `<th ${st.sort.key === c.k ? `aria-sort="${st.sort.dir > 0 ? 'ascending' : 'descending'}"` : ''}><button data-k="${c.k}">${c.k === 'time' ? t('col_timeAt', fmtGm(st.selGm)) : t('col_' + c.k)}${st.sort.key === c.k ? (st.sort.dir > 0 ? ' ▲' : ' ▼') : ''}</button></th>`).join('') + '</tr>';
+  thead.querySelectorAll('button').forEach(b => b.onclick = () => { const k = b.dataset.k; st.sort = {key: k, dir: st.sort.key === k ? -st.sort.dir : 1}; renderTable(); });
+  const vis = visible().filter(d => !st.q || (d.name + ' ' + d.mfr + ' ' + (d.klass || '')).toLowerCase().includes(st.q));
+  vis.forEach(d => d._t = tTot(d, km));
+  const best = new Map(SIZES.map(s => [s, d3.min(visible().filter(d => d.size === s), d => tTot(d, km))]));
+  const c = COLS.find(c => c.k === st.sort.key); const val = c.v || (d => d[c.k]);
+  vis.sort((a, b) => { const A = val(a), B = val(b); return (A < B ? -1 : A > B ? 1 : 0) * st.sort.dir || a.size - b.size; });
+  tbody.innerHTML = vis.map(d => `<tr data-id="${d.id}" class="${st.pinned.has(d.id) ? 'pinned' : ''}">` + COLS.map(c => {
+    if (c.k === 'name') return `<td class="name"><span class="dot" style="background:var(--s${d.size})"></span>${d.name}</td>`;
+    if (c.k === 'time') return `<td class="${Math.abs(d._t - best.get(d.size)) < 1e-6 ? 'best' : ''}">${c.f(d)}</td>`;
+    return `<td>${c.f(d)}</td>`;
+  }).join('') + '</tr>').join('');
+  tbody.querySelectorAll('tr[data-id]').forEach(tr => tr.onclick = () => togglePin(+tr.dataset.id));
+}
+
+/* ---------- warp times between places ---------- */
+function renderRoutes() {
+  const el = document.getElementById('routes'), saved = RAW.routes || [];
+  // first column follows the Trip box in the top bar
+  const routes = [{label: t('custom'), gm: st.selGm}, ...saved];
+  const ds = [...st.pinned].map(i => DR[i]).filter(Boolean);
+  document.getElementById('routeSub').textContent = !saved.length ? t('noRoutes') : !ds.length ? t('noPins') : t('routeSub');
+  if (!ds.length) { el.innerHTML = ''; return; }
+  const times = ds.map(d => ({d, ts: routes.map(r => tTot(d, r.gm * GM))})).sort((a, b) => d3.sum(a.ts) - d3.sum(b.ts));
+  const best = routes.map((r, i) => d3.min(times, row => row.ts[i]));
+  el.innerHTML = `<thead><tr><th>${t('col_name')}</th>${routes.map(r => `<th>${r.label || r.from + ' → ' + r.to}<small>${r.gm} Gm</small></th>`).join('')}</tr></thead><tbody>` +
+    times.map(({d, ts}) => `<tr><td class="name"><span class="dot" style="background:var(--s${d.size})"></span>${d.name} <span class="hint">S${d.size}</span></td>${ts.map((v, i) => `<td class="${v - best[i] < 1e-6 ? 'best' : ''}">${fmtDur(v)}</td>`).join('')}</tr>`).join('') + '</tbody>';
+}
+
+/* ---------- pins + meta ---------- */
+function renderPins() {
+  const el = document.getElementById('pins');
+  const ds = [...st.pinned].map(i => DR[i]).filter(Boolean);
+  el.innerHTML = '<span class="hint">' + t('pinned') + '</span>' + (ds.length ? ds.map(d => `<span class="pin"><span class="dot" style="background:var(--s${d.size})"></span>${d.name}<button aria-label="${t('unpin')} ${d.name}" data-id="${d.id}">×</button></span>`).join('') : '<span class="hint">' + t('none') + '</span>');
+  el.querySelectorAll('button').forEach(b => b.onclick = () => togglePin(+b.dataset.id));
+}
+const when = iso => { const d = new Date(iso || NaN); return isNaN(d) ? '–' : d.toLocaleString('sv-SE', {dateStyle: 'short', timeStyle: 'short'}); };
+const renderMeta = () => document.getElementById('meta').innerHTML = `${t('gameData')} ${RAW.version} · ${DR.length} ${t('drives')}<br>${t('snapshot')} ${when(RAW.generatedAt)}<br>${RAW.checkedAt ? `${t('checked')} ${when(RAW.checkedAt)}<br>` : ''}<a href="https://www.erkul.games/finder" target="_blank" rel="noopener">erkul.games</a> · <a href="https://uexcorp.space" target="_blank" rel="noopener">UEX</a> · <a href="https://starcitizen.tools/Guide:Quantum_travel_mechanics" target="_blank" rel="noopener">${t('wikiModel')}</a>`;
+
+function update() {
+  DR.forEach(d => d.p = prof(d));
+  applyStatic(); renderMeta();
+  syncModel(); syncLang(); onlyIn.checked = st.only;
+  chipsEl.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', String(st.sizes.has(+b.dataset.s))));
+  maxSel.value = String(st.maxGm); selIn.value = st.selGm; spoolIn.checked = st.spool;
+  renderPins(); renderMain(); renderRoutes(); renderVel(); renderWin(); renderGap(); renderTable(); save();
+}
+update();
+let rt; new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => { renderMain(); renderVel(); renderWin(); renderGap(); }, 80); }).observe(document.querySelector('.wrap'));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', update);
+})();
+</script>
+</body>
+</html>
